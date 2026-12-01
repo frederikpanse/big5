@@ -69,26 +69,30 @@ model {
 m1 <- stan(model_code = s, data = datlist)
 print(m1, probs = c(.025, .975))
 
-cum_pr_k_hat <- extract(m1)$c |> colMeans() |> plogis()
+# m1 uses ordered_probit, so its cutpoints map to probabilities with pnorm
+cum_pr_k_hat <- extract(m1)$c |> colMeans() |> pnorm()
 
 # function to turn any cumulative probabilities into normal probabilities
 cum_to_pr <- function(cum_prob) {
+  cum_prob <- matrix(cum_prob, ncol = 4)  # also accept a single vector
   pr_k_hat <- matrix(nrow = nrow(cum_prob), ncol = 5)
   pr_k_hat[, 1] <- cum_prob[, 1]
   pr_k_hat[, 2] <- cum_prob[, 2] - cum_prob[, 1]
   pr_k_hat[, 3] <- cum_prob[, 3] - cum_prob[, 2]
   pr_k_hat[, 4] <- cum_prob[, 4] - cum_prob[, 3]
   pr_k_hat[, 5] <- 1 - cum_prob[, 4]
-  pr_k_hat
+  drop(pr_k_hat)
 }
 
 pr_k |> plot(ylim = c(0, .5))
+pr_k_hat <- cum_to_pr(cum_pr_k_hat)
 points(pr_k_hat)
 
 # get some uncertainty
-sample_cum_prob <- extract(m1)$c |> plogis() 
+sample_cum_prob <- extract(m1)$c |> pnorm()
 sample_prob <- apply(sample_cum_prob, 1, cum_to_pr)
 pr_k |> plot(ylim = c(0, .5))
+idx <- sample(ncol(sample_prob), 30)
 for (i in seq_along(idx)) {
   points(sample_prob[ , idx[i]], col = "lightgrey")
 }
