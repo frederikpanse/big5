@@ -97,7 +97,7 @@ for (i in seq_along(idx)) {
 # all 10 Extraversion questions, no predictor, complete pooling
 select <- c("gender", paste0("E", 1:10))
 dat2_wide <- dat[sample(nrow(dat), 100), select]
-dat2 <- reshape(dat2, varying = paste0("E", 1:10), v.names = "score", 
+dat2 <- reshape(dat2_wide, varying = paste0("E", 1:10), v.names = "score", 
         timevar = "q", idvar = "id", direction = "long")
 
 datlist <- list(N = nrow(dat2), 
@@ -116,6 +116,7 @@ parameters {
 model {
   for (n in 1:N) {
     y[n] ~ ordered_logistic(0, c);  // no x variable
+  }
 }
 "
 m2 <- stan(model_code = s, data = datlist)
